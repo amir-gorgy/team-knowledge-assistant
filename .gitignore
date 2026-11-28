@@ -7,3 +7,4 @@ __pycache__/
 .agents/
 data/sample-docs-md/
 data/sample-docs-pdf/
+evals/runs
