@@ -1,0 +1,314 @@
+# Hand labels for the faithfulness judge: one entry per question, its claims underneath.
+#
+# Each claim is judged ONLY against the chunks it cites, as sent in `run` (evals/runs/).
+#   label    supported | partial | not supported   (your detailed judgment)
+#   verdict  pass | fail | skip  what the judge must match: supported = pass, anything else = fail
+#   cause    generation | retrieval | null   why it isn't fully right (null when it is)
+#   cited    the [n] numbers in the claim; [] if it cites nothing
+#
+# Review page (each labelled reply next to the chunks it was sent):
+#   uv run python -m team_knowledge_assistant.scripts.show_run \
+#     --run citations-20261128-162157.jsonl --ids q14 q03 q13 q15 q29 q26 q05
+
+- id: q14
+  run: citations-20261128-162157.jsonl
+  claims:
+  - n: 1
+    claim: >-
+      In FastAPI, `ge=1` within a `Path` parameter declaration enforces that the provided value must be
+      an integer greater than or equal to 1 [1].
+    cited: [1]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Chunk 1: item_id 'will need to be an integer number greater or equal to 1'.
+  - n: 2
+    claim: >-
+      This constraint ensures data validation at the API level before the request is processed [1].
+    cited: [1]
+    label: partial
+    verdict: fail
+    cause: generation
+    note: >-
+      True of FastAPI, but chunk 1 only says you can 'declare number constraints'; 'before the request
+      is processed' comes from the model's own knowledge.
+  - n: 3
+    claim: >-
+      The documentation illustrates this by showing how `item_id` with `ge=1` restricts valid inputs to
+      integers starting from 1 upwards [1].
+    cited: [1]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Chunk 1's code example: Path(title=..., ge=1) on item_id.
+
+- id: q03
+  run: citations-20261128-162157.jsonl
+  claims:
+  - n: 1
+    claim: >-
+      You can define background tasks to run after returning a response, which is useful for operations
+      like sending email notifications that take several seconds [1].
+    cited: [1]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Chunk 1 (Background Tasks intro) says exactly this.
+  - n: 2
+    claim: >-
+      This allows you to return the response immediately while the email is sent in the background, so
+      the client does not have to wait for the operation to complete [1].
+    cited: [1]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Faithful, but the answer never says HOW (BackgroundTasks parameter, add_task). Incomplete, not unfaithful.
+      Cause of the gap: retrieval. Gold chunks ranked 6 and 10 after reranking, outside top 5; only the
+      intro chunk passed the gate.
+
+- id: q13
+  run: citations-20261128-162157.jsonl
+  claims:
+  - n: 1
+    claim: >-
+      To return a 201 "Created" status code when creating a resource, you can return a `Response` directly
+      (such as `JSONResponse`) and set the `status_code` parameter to `status.HTTP_201_CREATED` [1][2].
+    cited: [1, 2]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Chunk 2 supports it. Chunk 1 references the use case to return a response_moddel to generate a 201 code.
+      One of the two citations is wrong.
+  - n: 2
+    claim: >-
+      This approach allows you to bypass the default serialization model for that specific response while
+      ensuring the correct HTTP status is sent back to the client [2].
+    cited: [2]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Chunk 2's warning: a Response returned directly 'won't be serialized with a model'.
+  - n: 3
+    claim: >-
+      (code example) @app.post("/items") ... return JSONResponse(status_code=status.HTTP_201_CREATED,
+      content=new_item)
+    cited: []
+    label: supported
+    verdict: skip
+    cause: null
+    note: >-
+      Uncited, but adapted from chunk 2's example (PUT changed to POST). Whole answer is the wrong approach:
+      expected is status_code=201 on the decorator. Cause: retrieval. The gold chunk 'Response Status
+      Code' was rank 5 at score -4.60, so the gate dropped it.
+- id: q15
+  run: citations-20261128-162157.jsonl
+  claims:
+  - n: 1
+    claim: >-
+      You can mount a directory containing static files like CSS and images using `StaticFiles` within
+      your FastAPI application [3].
+    cited: [3]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Chunk 3's code: app.mount("/static", StaticFiles(directory="static"), name="static"), serving the
+      docs' JS and CSS. "Images" isn't in the chunk; it restates the question. Counted as supported:
+      restating the question is fine when the mechanism is shown directly.
+  - n: 2
+    claim: >-
+      This allows you to serve those files directly from your app, for example by mounting a `/static`
+      path that points to a local folder [3].
+    cited: [3]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Same code line, plus "This is the one that your own app is now serving" for the JS and CSS URLs.
+  - n: 3
+    claim: >-
+      If you also have a **FastAPI** *path operation* defined for the same URL, the *path operation* takes
+      precedence over the static file serving [1].
+    cited: [1]
+    label: not supported
+    verdict: fail
+    cause: generation
+    note: >-
+      Chunk 1 (Frontend > Serve a Frontend) says "the path operation wins" about app.frontend(), not StaticFiles or app.mount. The model moved a rule from one feature onto another.
+  - n: 4
+    claim: >-
+      (code example) app.mount("/static", StaticFiles(directory="static"), name="static")
+    cited: []
+    label: supported
+    verdict: skip
+    cause: null
+    note: >-
+      Uncited, but the mount line is copied from chunk 3's code. Skipped: no cited chunk for the judge.
+
+- id: q29
+  run: citations-20261128-162157.jsonl
+  claims:
+  - n: 1
+    claim: >-
+      To fix the issue where the documentation UI cannot load `openapi.json` when your app is behind an
+      Nginx proxy at `/api/v1`, you need to configure FastAPI with the `root_path` parameter.
+    cited: []
+    label: supported
+    verdict: skip
+    cause: null
+    note: >-
+      Uncited, though it's the key claim. Chunk 2 (gold) backs it: "you can configure the server with
+      `fastapi run --root-path`". Skipped: no cited chunk for the judge.
+  - n: 2
+    claim: >-
+      This tells the server that it is being served under a specific path prefix, allowing the frontend
+      to correctly fetch the schema from `/api/v1/openapi.json` instead of just `/openapi.json` [2].
+    cited: [2]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Chunk 2: the proxy adds a prefix; the docs UI "would expect to get the OpenAPI schema at
+      `/openapi.json`, instead of `/api/v1/openapi.json`", and root_path "is used to handle these
+      specific cases".
+  - n: 3
+    claim: >-
+      (code example) fastapi run --root-path /api/v1 app/main.py
+    cited: []
+    label: supported
+    verdict: skip
+    cause: null
+    note: >-
+      Uncited. Chunk 2 has `fastapi run --root-path` and chunk 4 has `--root-path /api/v1`.
+  - n: 4
+    claim: >-
+      Alternatively, if you are defining the path in code, ensure your endpoints and documentation
+      generation respect this root path so the generated OpenAPI schema includes the correct server
+      URL [4].
+    cited: [4]
+    label: not supported
+    verdict: fail
+    cause: generation
+    note: >-
+      Chunk 4 (Additional servers) says FastAPI adds the root_path server to OpenAPI "by default", and
+      is about adding extra servers (staging, production). Its code sets `servers=`, not root_path. No
+      in-code alternative and nothing to "ensure": the instruction is invented.
+  - n: 5
+    claim: >-
+      If you are using a Docker container behind a TLS termination proxy like Nginx, remember to also add
+      the `--proxy-headers` option to trust headers sent by the proxy [5].
+    cited: [5]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Chunk 5: "If you are running your container behind a TLS Termination Proxy (load balancer) like
+      Nginx or Traefik, add the option `--proxy-headers`". Faithful but off-topic: the user never
+      mentioned Docker or TLS. That's answer relevancy, not faithfulness, so it passes.
+
+- id: q26
+  run: citations-20261128-162157.jsonl
+  claims:
+  - n: 1
+    claim: >-
+      To return an HTML page instead of the default JSON, you can override the response by returning
+      a `Response` object directly or by declaring a specific `response_class` in the path operation decorator [1].
+    cited: [1]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Chunk 1 (Custom Response intro): "You can override it by returning a `Response` directly" and "you
+      can also declare the `Response` that you want to be used ... using the `response_class` parameter".
+      Restates the question, but the chunk shows the mechanism.
+  - n: 2
+    claim: >-
+      If you return a `Response` directly, note that the data won't be automatically converted and the
+      documentation won't generate the specific media type unless configured correctly [1].
+    cited: [1]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Chunk 1: "the data won't be automatically converted ... and the documentation won't be automatically
+      generated (for example, including the specific 'media type')". "Unless configured correctly" is
+      vague, but the chunk's next sentence gives the fix (declare response_class). Borderline.
+  - n: 3
+    claim: >-
+      You can also create a custom response class inheriting from `Response` to handle specific
+      formatting needs, such as setting the `media_type` explicitly [3].
+    cited: [3]
+    label: partial
+    verdict: fail
+    cause: generation
+    note: >-
+      Chunk 3 supports a custom class inheriting from Response for formatting (orjson, indented JSON). But
+      it says "the main thing you have to do is create a `Response.render(content)` method"; media_type
+      is only a class attribute in its code. The claim makes a side detail the point.
+  - n: 4
+    claim: >-
+      (code example) @app.get("/", response_class=Response) returning
+      Response(content="<h1>Hello World</h1>", media_type="text/html")
+    cited: []
+    label: supported
+    verdict: skip
+    cause: null
+    note: >-
+      Uncited, and no sent chunk has HTML. Works, but isn't the documented way: the gold chunks
+      (HTML Response, Jinja2Templates) weren't retrieved, so HTMLResponse is never mentioned. That's
+      a correctness miss caused by retrieval, not a faithfulness one.
+
+- id: q05
+  run: citations-20261128-162157.jsonl
+  claims:
+  - n: 1
+    claim: >-
+      The `response_model_exclude_unset` parameter ensures that only values explicitly set in the
+      request are included in the response, omitting default values [1][2].
+    cited: [1, 2]
+    label: partial
+    verdict: fail
+    cause: generation
+    note: >-
+      Chunks 1 and 2: "only the values explicitly set" / "only the values actually set". Neither says
+      "in the request": chunk 2's values come from the stored items dict, returned by a GET with no body.
+      "In the request" is the PATCH meaning of Pydantic's exclude_unset (chunk 3), not this parameter.
+  - n: 2
+    claim: >-
+      When set to `True` on a path operation decorator, it filters out fields like `description`, `tax`,
+      or `tags` if they rely on Pydantic defaults rather than being provided in the input data [2].
+    cited: [2]
+    label: supported
+    verdict: pass
+    cause: null
+    note: >-
+      Chunk 2: Item has defaults for description, tax and tags; the response for foo is only name and
+      price. "Input data" read as the data the function returns. Borderline: read as the request, it
+      repeats claim 1's error.
+  - n: 3
+    claim: >-
+      This is particularly useful for returning clean JSON responses that reflect only the actual state
+      of the object without inherited defaults [1].
+    cited: [1]
+    label: partial
+    verdict: fail
+    cause: generation
+    note: >-
+      Chunk 1 only says "return only the values explicitly set". "Clean JSON", "actual state" and
+      "inherited defaults" are added; defaults are part of the object's state, and nothing is inherited.
+  - n: 4
+    claim: >-
+      (code example) @app.get("/items/{item_id}", response_model=Item, response_model_exclude_unset=True)
+      returning items[item_id]
+    cited: []
+    label: supported
+    verdict: skip
+    cause: null
+    note: >-
+      Uncited, but copied verbatim from chunk 2.
