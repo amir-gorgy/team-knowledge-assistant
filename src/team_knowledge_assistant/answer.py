@@ -97,7 +97,7 @@ def build_messages(question: str, hits: list[RerankedHit]) -> list[dict]:
     ]
 
 
-def chat(messages: list[dict]) -> str:
+def chat(messages: list[dict], response_format: dict | None = None) -> str:
     """Send `messages` to the OpenAI-compatible chat endpoint and return the reply text."""
     body = {
         "model": settings.chat_model,
@@ -105,6 +105,8 @@ def chat(messages: list[dict]) -> str:
         "temperature": 0,  # same question, same answer: needed for debugging and evals
         "max_tokens": settings.chat_max_tokens,
     }
+    if response_format is not None:
+        body["response_format"] = response_format
     if settings.chat_reasoning_effort:
         body["reasoning_effort"] = settings.chat_reasoning_effort
     with httpx2.Client(
